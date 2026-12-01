@@ -8,27 +8,7 @@ on:
     branches: [master]
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      app: ${{ steps.filter.outputs.app }}
-      nestjs: ${{ steps.filter.outputs.nestjs }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            app:
-              - 'example-application/**'
-              - 'package*.json'
-            nestjs:
-              - 'recipes/nestjs/**'
-              - 'package*.json'
-
   build:
-    needs: changes
-    if: needs.changes.outputs.app == 'true' || needs.changes.outputs.nestjs == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,27 +23,8 @@ jobs:
             ${{ runner.os }}-node-
       - run: npm i
 
-  test:
-    needs: [changes, build]
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-      - id: cache
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: npm i
-      - run: npm test
-
   test-nestjs:
-    needs: [changes, build]
-    if: needs.changes.outputs.nestjs == 'true'
+    needs: build            # 1er job de test : garde la dépendance sur build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,3 +39,21 @@ jobs:
       - if: steps.cache.outputs.cache-hit != 'true'
         run: npm i
       - run: npm run test:nestjs
+
+  test:
+    needs: test-nestjs      # dépend du job précédent, pas de build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: npm i
+      - run: npm test
+      
