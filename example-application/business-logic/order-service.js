@@ -14,7 +14,7 @@ module.exports.addOrder = async function (newOrder) {
   if (!newOrder.productId) {
     throw new AppError('invalid-order', `No product-id specified`, 400);
   }
-
+//hello
   // verify user existence by calling external Microservice
   const userWhoOrdered = await getUserFromUsersService(newOrder.userId);
   console.log('userWhoOrdered', userWhoOrdered);
